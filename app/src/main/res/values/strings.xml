@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rappel</string>
+    <string name="dictate_label">Dicter</string>
+    <string name="dictate_long_label">Dicter un rappel</string>
+    <string name="tile_label">Dicter</string>
+    <string name="widget_label">Rappel – micro</string>
+    <string name="widget_description">Un bouton pour dicter un rappel et ton prochain rendez-vous.</string>
+    <string name="widget_dictate">Dicter un rappel</string>
+    <string name="a11y_label">Rappel – touche volume</string>
+    <string name="a11y_description">Ouvre la dictée de Rappel quand tu fais un appui long (ou un double appui, selon tes réglages) sur une touche de volume. Un appui normal règle toujours le volume. Rappel ne lit pas le contenu de ton écran.</string>
+</resources>
