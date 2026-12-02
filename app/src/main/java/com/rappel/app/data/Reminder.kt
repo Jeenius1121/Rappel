@@ -21,6 +21,8 @@ data class Reminder(
     val allDay: Boolean = false,
     /** Minutes avant l'événement pour prévenir. -1 = pas de notification. */
     val remindBeforeMin: Int = 0,
+    /** Prévenir aussi la veille, à la même heure. */
+    val remindDayBefore: Boolean = false,
     val recurrence: Recurrence = Recurrence.NONE,
     val durationMin: Int? = null,
     val done: Boolean = false,
@@ -48,6 +50,7 @@ data class Reminder(
         due?.let { put("due", it.toString()) }
         put("allDay", allDay)
         put("remindBefore", remindBeforeMin)
+        if (remindDayBefore) put("dayBefore", true)
         if (recurrence.isRecurring) {
             put("recFreq", recurrence.freq.name)
             put("recInterval", recurrence.interval)
@@ -72,6 +75,7 @@ data class Reminder(
             due = o.optString("due").takeIf { it.isNotEmpty() }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
             allDay = o.optBoolean("allDay"),
             remindBeforeMin = o.optInt("remindBefore", 0),
+            remindDayBefore = o.optBoolean("dayBefore", false),
             recurrence = o.optString("recFreq").takeIf { it.isNotEmpty() }?.let { f ->
                 Recurrence(
                     freq = runCatching { Freq.valueOf(f) }.getOrDefault(Freq.NONE),

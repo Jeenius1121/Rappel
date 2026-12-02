@@ -29,6 +29,16 @@ object ReminderManager {
 
     private const val GRACE_MS = 2 * 60_000L
     private const val MISSED_WINDOW_MS = 6 * 3600_000L
+    private const val DAY_MIN = 24 * 60
+
+    /** Rappel de la veille : pas pour un rappel quotidien (doublon), ni juste après sa création. */
+    private fun dayBeforeTrigger(r: Reminder, base: LocalDateTime, nowMs: Long): Long? {
+        if (!r.remindDayBefore || r.remindBeforeMin >= DAY_MIN) return null
+        if (r.recurrence.freq == com.rappel.app.parse.Freq.DAILY && r.recurrence.interval == 1) return null
+        val trigMs = base.minusMinutes(DAY_MIN.toLong()).toEpochMs()
+        if (trigMs < r.createdAt + 60 * 60_000L || trigMs < nowMs - GRACE_MS) return null
+        return trigMs
+    }
 
     /**
      * Calcule le prochain déclenchement. Logique pure (testable) : ne dépend que des arguments.
@@ -44,6 +54,9 @@ object ReminderManager {
             val base = if (r.allDay) LocalDateTime.of(occ.toLocalDate(), allDayTime) else occ
             val baseMs = base.toEpochMs()
             val trigMs = base.minusMinutes(r.remindBeforeMin.toLong()).toEpochMs()
+            dayBeforeTrigger(r, base, nowMs)?.let { early ->
+                if (last < early - 1000) return Trigger(maxOf(early, nowMs + 1000), occ, false)
+            }
             val notified = last >= trigMs - 1000
             if (!notified) {
                 if (trigMs >= nowMs - GRACE_MS) return Trigger(maxOf(trigMs, nowMs + 1000), occ, false)

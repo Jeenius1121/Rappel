@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ShortText
@@ -136,7 +137,8 @@ fun SettingsScreen(resumeTick: Int, onBack: () -> Unit, onDictate: () -> Unit, o
 // --- Déclencheurs ------------------------------------------------------------------------------------
 
 @Composable
-private fun TriggersSection(@Suppress("UNUSED_PARAMETER") v: Int) {
+private fun TriggersSection(v: Int) {
+    RefreshOn(v)
     val context = LocalContext.current
     SectionTitle("Dicter sans ouvrir l'appli")
     Text(
@@ -271,9 +273,15 @@ private fun TriggersSection(@Suppress("UNUSED_PARAMETER") v: Int) {
 
 @Composable
 private fun SwitchRowCompact(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    // Toute la ligne est cliquable, pas seulement l'interrupteur.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+    ) {
         Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -394,7 +402,8 @@ private fun activateHotword(app: Context) {
 // --- Dictée --------------------------------------------------------------------------------------------
 
 @Composable
-private fun DictationSection(@Suppress("UNUSED_PARAMETER") v: Int, onDictate: () -> Unit) {
+private fun DictationSection(v: Int, onDictate: () -> Unit) {
+    RefreshOn(v)
     SectionTitle("Dictée")
     SettingsCard {
         ChoiceRow(
@@ -447,7 +456,8 @@ private fun DictationSection(@Suppress("UNUSED_PARAMETER") v: Int, onDictate: ()
 // --- Rappels ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun RemindersSection(@Suppress("UNUSED_PARAMETER") v: Int, onRequestNotifications: () -> Unit) {
+private fun RemindersSection(v: Int, onRequestNotifications: () -> Unit) {
+    RefreshOn(v)
     val context = LocalContext.current
     SectionTitle("Rappels")
     SettingsCard {
@@ -456,6 +466,12 @@ private fun RemindersSection(@Suppress("UNUSED_PARAMETER") v: Int, onRequestNoti
             options = listOf(0, 5, 10, 15, 30, 60, 1440).map { it to Fmt.remindBefore(it) },
             selected = Prefs.defaultRemindBefore,
             onSelect = { Prefs.defaultRemindBefore = it },
+        )
+        SwitchRow(
+            title = "Me prévenir aussi la veille",
+            subtitle = "Un rappel la veille à la même heure, pour les nouveaux rappels.",
+            checked = Prefs.defaultDayBefore,
+            onChange = { Prefs.defaultDayBefore = it },
         )
         val allDay = Prefs.allDayTime
         ActionRow(
@@ -519,7 +535,7 @@ private fun RemindersSection(@Suppress("UNUSED_PARAMETER") v: Int, onRequestNoti
             }
         }
         HorizontalDivider()
-        CalendarRow()
+        CalendarRow(v)
         HorizontalDivider()
         ActionRow(
             icon = null,
@@ -535,10 +551,26 @@ private fun RemindersSection(@Suppress("UNUSED_PARAMETER") v: Int, onRequestNoti
 }
 
 @Composable
-private fun CalendarRow() {
+private fun CalendarRow(v: Int) {
+    RefreshOn(v)
     val context = LocalContext.current
+    var askedAt by remember { mutableStateOf(0L) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.all { it }) enableCalendar(context.applicationContext) else toast(context, "Accès à l'agenda refusé.")
+        if (res.values.all { it }) {
+            enableCalendar(context.applicationContext)
+        } else if (android.os.SystemClock.elapsedRealtime() - askedAt < 600) {
+            // Réponse instantanée : Android n'affiche plus la question (refusée auparavant).
+            // On ouvre la page de l'appli pour autoriser l'agenda à la main.
+            toast(context, "Autorise « Agenda » dans Autorisations, puis reviens.")
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        } else {
+            toast(context, "Accès à l'agenda refusé.")
+        }
     }
     val on = Prefs.calendarSync && CalendarSync.hasPermission(context)
     ActionRow(
@@ -551,7 +583,10 @@ private fun CalendarRow() {
                 SwitchRowCompact("Synchroniser", on) { enable ->
                     if (enable) {
                         if (CalendarSync.hasPermission(context)) enableCalendar(context.applicationContext)
-                        else launcher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                        else {
+                            askedAt = android.os.SystemClock.elapsedRealtime()
+                            launcher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                        }
                     } else {
                         Prefs.calendarSync = false
                     }
@@ -592,7 +627,8 @@ private fun enableCalendar(app: Context) {
 // --- Mises à jour ------------------------------------------------------------------------------------------
 
 @Composable
-private fun UpdatesSection(@Suppress("UNUSED_PARAMETER") v: Int) {
+private fun UpdatesSection(v: Int) {
+    RefreshOn(v)
     val context = LocalContext.current
     val state by Updater.state.collectAsState()
     SectionTitle("Mises à jour")

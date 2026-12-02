@@ -230,3 +230,12 @@ fun <T> ChoiceRow(
         }
     }
 }
+
+/**
+ * À appeler en tête d'un écran qui lit les réglages : [tick] change à chaque modification,
+ * ce qui force le rafraîchissement. (Un paramètre jamais lu serait ignoré par Compose.)
+ */
+@Composable
+fun RefreshOn(tick: Int) {
+    remember(tick) { tick }
+}

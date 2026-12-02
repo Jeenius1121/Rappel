@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -194,6 +195,15 @@ private fun RemindPicker(draft: Draft, onChange: (Draft) -> Unit) {
                     open = false
                 })
             }
+        }
+    }
+    if (draft.remindBefore in 0 until 1440) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable { onChange(draft.copy(dayBefore = !draft.dayBefore)) },
+        ) {
+            androidx.compose.material3.Checkbox(checked = draft.dayBefore, onCheckedChange = { onChange(draft.copy(dayBefore = it)) })
+            Text("Et la veille, à la même heure", style = MaterialTheme.typography.bodyMedium)
         }
     }
     if (draft.allDay || draft.time == null) {

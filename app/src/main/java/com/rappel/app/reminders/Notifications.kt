@@ -111,7 +111,12 @@ object Notifications {
             else -> {
                 val rel = Fmt.relative(event, now)
                 val t = Fmt.time(event.toLocalTime())
-                if (rel == "maintenant" || event.isBefore(now)) "Maintenant · $t" else "${rel.replaceFirstChar { it.uppercase() }} · $t"
+                when {
+                    rel == "maintenant" || event.isBefore(now) -> "Maintenant · $t"
+                    // Rappel de la veille : « Demain · 19h » plutôt que « Dans 1 jour ».
+                    event.toLocalDate().isAfter(now.toLocalDate()) -> Fmt.day(event.toLocalDate()) + " · " + t
+                    else -> "${rel.replaceFirstChar { it.uppercase() }} · $t"
+                }
             }
         }
         val details = buildString {

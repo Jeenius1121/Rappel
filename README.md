@@ -25,6 +25,8 @@ Tu appuies sur un raccourci (ou tu dis « Rappel »), tu parles :
 
 Les rappels sonnent à l'heure (alarme exacte), même téléphone en veille, avec les
 boutons **Fait**, **+10 min** et **+1 h** dans la notification.
+Par défaut, tu es aussi prévenu **la veille à la même heure** (désactivable dans
+les réglages, ou rappel par rappel).
 
 ## Dicter sans ouvrir l'appli
 

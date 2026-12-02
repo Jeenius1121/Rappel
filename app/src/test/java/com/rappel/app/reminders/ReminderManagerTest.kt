@@ -104,4 +104,46 @@ class ReminderManagerTest {
         val daily = r(start) { copy(recurrence = Recurrence(Freq.DAILY), durationMin = 60) }
         assertEquals(start, ReminderManager.rolledOver(daily, now, nine).due)
     }
+
+    // --- Rappel la veille ------------------------------------------------------------------------
+    private val longAgo = now.minusDays(10).toEpochMs()
+
+    @Test fun veilleALaMemeHeurePuisLeJourJ() {
+        val due = now.plusDays(2).withHour(19)
+        val rem = r(due) { copy(remindDayBefore = true, createdAt = longAgo) }
+        val t1 = ReminderManager.nextTrigger(rem, nowMs, nine)!!
+        assertEquals(due.minusDays(1).toEpochMs(), t1.atMs)
+        val t2 = ReminderManager.nextTrigger(rem.copy(lastNotifiedAt = t1.atMs), t1.atMs + 1000, nine)!!
+        assertEquals(due.toEpochMs(), t2.atMs)
+    }
+
+    @Test fun veilleDejaPasseeOnGardeLeJourJ() {
+        val due = now.plusHours(20)
+        val rem = r(due) { copy(remindDayBefore = true, createdAt = longAgo) }
+        assertEquals(due.toEpochMs(), ReminderManager.nextTrigger(rem, nowMs, nine)!!.atMs)
+    }
+
+    @Test fun pasDeVeilleJusteApresLaCreation() {
+        val due = now.plusDays(1).plusMinutes(20)
+        val rem = r(due) { copy(remindDayBefore = true, createdAt = nowMs) }
+        assertEquals(due.toEpochMs(), ReminderManager.nextTrigger(rem, nowMs, nine)!!.atMs)
+    }
+
+    @Test fun pasDeVeillePourUnRappelQuotidien() {
+        val due = now.plusDays(3)
+        val rem = r(due) { copy(remindDayBefore = true, createdAt = longAgo, recurrence = Recurrence(Freq.DAILY)) }
+        assertEquals(due.toEpochMs(), ReminderManager.nextTrigger(rem, nowMs, nine)!!.atMs)
+    }
+
+    @Test fun veilleJourneeEntiereALHeureChoisie() {
+        val due = now.plusDays(3).toLocalDate().atStartOfDay()
+        val rem = r(due) { copy(allDay = true, remindDayBefore = true, createdAt = longAgo) }
+        assertEquals(due.minusDays(1).with(nine).toEpochMs(), ReminderManager.nextTrigger(rem, nowMs, nine)!!.atMs)
+    }
+
+    @Test fun veilleRecurrenteHebdo() {
+        val due = now.plusDays(7).withHour(18)
+        val rem = r(due) { copy(remindDayBefore = true, createdAt = longAgo, recurrence = Recurrence(Freq.WEEKLY)) }
+        assertEquals(due.minusDays(1).toEpochMs(), ReminderManager.nextTrigger(rem, nowMs, nine)!!.atMs)
+    }
 }

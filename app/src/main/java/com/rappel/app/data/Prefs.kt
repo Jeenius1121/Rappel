@@ -70,6 +70,11 @@ object Prefs {
         get() = int("defaultRemindBefore", 0)
         set(v) = setInt("defaultRemindBefore", v)
 
+    /** Prévenir aussi la veille, à la même heure (nouveaux rappels). */
+    var defaultDayBefore: Boolean
+        get() = bool("defaultDayBefore", true)
+        set(v) = setBool("defaultDayBefore", v)
+
     /** Heure de notification des rappels « toute la journée » (minutes depuis minuit). */
     var allDayMinutes: Int
         get() = int("allDayMinutes", 9 * 60)

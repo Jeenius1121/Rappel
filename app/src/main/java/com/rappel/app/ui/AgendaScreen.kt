@@ -251,11 +251,12 @@ fun AgendaScreen(
 
 @Composable
 private fun Banners(
-    @Suppress("UNUSED_PARAMETER") version: Int,
+    version: Int,
     update: Updater.State,
     onOpenSettings: () -> Unit,
     onRequestNotifications: () -> Unit,
 ) {
+    RefreshOn(version)
     val context = LocalContext.current
 
     if (!Notifications.canPost(context)) {
